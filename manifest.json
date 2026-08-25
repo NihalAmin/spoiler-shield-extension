@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Spoiler Shield",
+  "version": "1.1.0",
+  "description": "Hides spoilers and leaks on X, YouTube, and Instagram based on a personal + communal blocklist. Ships configured for GTA 6.",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://twitter.com/*",
+    "https://www.youtube.com/*",
+    "https://www.instagram.com/*",
+    "https://xnvvtpatvftegzkcrnkd.supabase.co/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_page": "options/options.html",
+  "action": {
+    "default_title": "Spoiler Shield",
+    "default_popup": "popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["shared/selectors.js", "shared/blocklist.js", "content/twitter.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["shared/selectors.js", "shared/blocklist.js", "content/youtube.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.instagram.com/*"],
+      "js": ["shared/selectors.js", "shared/blocklist.js", "content/instagram.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

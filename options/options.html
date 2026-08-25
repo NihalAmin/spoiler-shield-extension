@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Spoiler Shield Settings</title>
+  <link rel="stylesheet" href="../shared/ui.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <header>
+    <h1>Spoiler Shield</h1>
+  </header>
+
+  <section>
+    <div class="master-toggle">
+      <div class="label">
+        <span>Filter</span>
+        <span>Hides matching posts everywhere it's on</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="masterEnabled" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Personal blocklist</h2>
+    <p>Comma-separated words or phrases to hide, e.g. <code>leaked footage, map leak, cast reveal</code></p>
+    <textarea id="personalWords" rows="4"></textarea>
+    <div>
+      <button id="saveWords">Save</button>
+      <span id="saveWordsStatus" class="status" role="status"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Platforms</h2>
+    <p>Hide matching posts on these platforms.</p>
+    <div class="toggle-row" id="row-twitter">
+      <span>X / Twitter</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle-twitter" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+    <div class="toggle-row" id="row-youtube">
+      <span>YouTube</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle-youtube" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+    <div class="toggle-row" id="row-instagram">
+      <span>Instagram</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle-instagram" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Notifications</h2>
+    <div class="toggle-row">
+      <span>Show hidden-item count on the icon</span>
+      <label class="switch">
+        <input type="checkbox" id="showBadgeCount" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+    <p class="hidden-count">Hidden so far: <strong id="hiddenCount">0</strong></p>
+  </section>
+
+  <section>
+    <h2>Suggest a word for the communal list</h2>
+    <p>Submitted words are reviewed by an admin before they're added for everyone.</p>
+    <div class="row">
+      <input type="text" id="submitWord" placeholder="word or phrase" />
+      <input type="email" id="submitEmail" placeholder="email (optional)" />
+    </div>
+    <div>
+      <button id="submitWordBtn">Submit</button>
+      <span id="submitStatus" class="status" role="status"></span>
+    </div>
+  </section>
+
+  <script src="options.js"></script>
+</body>
+</html>

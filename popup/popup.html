@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Spoiler Shield</title>
+  <link rel="stylesheet" href="../shared/ui.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <h1>Spoiler Shield</h1>
+  </header>
+
+  <div class="master-toggle">
+    <div class="label">
+      <span>Filter</span>
+      <span id="masterSubtext">Hiding matches now</span>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="masterEnabled" checked />
+      <span class="track"><span class="thumb"></span></span>
+    </label>
+  </div>
+
+  <div class="platforms">
+    <div class="toggle-row" id="row-twitter">
+      <span>X / Twitter</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle-twitter" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+    <div class="toggle-row" id="row-youtube">
+      <span>YouTube</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle-youtube" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+    <div class="toggle-row" id="row-instagram">
+      <span>Instagram</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle-instagram" checked />
+        <span class="track"><span class="thumb"></span></span>
+      </label>
+    </div>
+  </div>
+
+  <p class="hidden-count">Hidden so far: <strong id="hiddenCount">0</strong></p>
+
+  <button id="openOptions" class="ghost">More settings</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>

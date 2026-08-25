@@ -1,0 +1,34 @@
+body {
+  width: 280px;
+  padding: 16px;
+}
+
+header {
+  margin-bottom: 12px;
+}
+
+.master-toggle {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+.platforms {
+  padding: 4px 0 8px;
+}
+
+.hidden-count {
+  margin: 4px 0 12px;
+}
+
+button.ghost {
+  width: 100%;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+button.ghost:hover {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}

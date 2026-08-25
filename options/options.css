@@ -1,0 +1,63 @@
+body {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+header {
+  margin-bottom: 32px;
+}
+
+section {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+section:last-of-type {
+  border-bottom: none;
+}
+
+section > p {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+textarea,
+input[type="text"],
+input[type="email"] {
+  width: 100%;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  outline: none;
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: var(--text-secondary);
+}
+
+textarea:focus,
+input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+textarea {
+  resize: vertical;
+  margin-bottom: 10px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.row input {
+  flex: 1;
+}
