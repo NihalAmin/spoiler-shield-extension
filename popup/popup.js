@@ -1,6 +1,6 @@
 var els = {
-  masterEnabled: document.getElementById('masterEnabled'),
-  masterSubtext: document.getElementById('masterSubtext'),
+  communalEnabled: document.getElementById('communalEnabled'),
+  personalEnabled: document.getElementById('personalEnabled'),
   toggles: {
     twitter: document.getElementById('toggle-twitter'),
     youtube: document.getElementById('toggle-youtube'),
@@ -15,32 +15,41 @@ var els = {
   openOptions: document.getElementById('openOptions')
 };
 
-function reflectMasterState(masterOn) {
-  els.masterSubtext.textContent = masterOn ? 'Hiding matches now' : 'Filter is off';
+// Platform rows read as "off" only once neither word source is left to
+// filter with — same rule the badge uses.
+function reflectSourceState() {
+  var effectivelyOff = !els.communalEnabled.checked && !els.personalEnabled.checked;
   Object.keys(els.toggleRows).forEach(function (platform) {
-    els.toggleRows[platform].classList.toggle('disabled', !masterOn);
+    els.toggleRows[platform].classList.toggle('disabled', effectivelyOff);
   });
 }
 
 function load() {
-  chrome.storage.sync.get(['masterEnabled', 'platformToggles'], function (items) {
-    var masterOn = items.masterEnabled !== false;
-    els.masterEnabled.checked = masterOn;
-    reflectMasterState(masterOn);
-    var toggles = items.platformToggles || {};
-    Object.keys(els.toggles).forEach(function (platform) {
-      els.toggles[platform].checked = toggles[platform] !== false;
-    });
-  });
+  chrome.storage.sync.get(
+    ['communalEnabled', 'personalEnabled', 'platformToggles'],
+    function (items) {
+      els.communalEnabled.checked = items.communalEnabled !== false;
+      els.personalEnabled.checked = items.personalEnabled !== false;
+      reflectSourceState();
+      var toggles = items.platformToggles || {};
+      Object.keys(els.toggles).forEach(function (platform) {
+        els.toggles[platform].checked = toggles[platform] !== false;
+      });
+    }
+  );
   chrome.storage.local.get(['hiddenCount'], function (items) {
     els.hiddenCount.textContent = items.hiddenCount || 0;
   });
 }
 
-els.masterEnabled.addEventListener('change', function () {
-  var masterOn = els.masterEnabled.checked;
-  chrome.storage.sync.set({ masterEnabled: masterOn });
-  reflectMasterState(masterOn);
+els.communalEnabled.addEventListener('change', function () {
+  chrome.storage.sync.set({ communalEnabled: els.communalEnabled.checked });
+  reflectSourceState();
+});
+
+els.personalEnabled.addEventListener('change', function () {
+  chrome.storage.sync.set({ personalEnabled: els.personalEnabled.checked });
+  reflectSourceState();
 });
 
 Object.keys(els.toggles).forEach(function (platform) {

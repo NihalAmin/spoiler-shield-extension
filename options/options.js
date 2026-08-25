@@ -1,5 +1,6 @@
 var els = {
-  masterEnabled: document.getElementById('masterEnabled'),
+  communalEnabled: document.getElementById('communalEnabled'),
+  personalEnabled: document.getElementById('personalEnabled'),
   personalWords: document.getElementById('personalWords'),
   saveWords: document.getElementById('saveWords'),
   saveWordsStatus: document.getElementById('saveWordsStatus'),
@@ -21,19 +22,22 @@ var els = {
   submitStatus: document.getElementById('submitStatus')
 };
 
-function reflectMasterState(masterOn) {
+// Platform rows read as "off" only once neither word source is left to
+// filter with — same rule the badge uses.
+function reflectSourceState() {
+  var effectivelyOff = !els.communalEnabled.checked && !els.personalEnabled.checked;
   Object.keys(els.toggleRows).forEach(function (platform) {
-    els.toggleRows[platform].classList.toggle('disabled', !masterOn);
+    els.toggleRows[platform].classList.toggle('disabled', effectivelyOff);
   });
 }
 
 function load() {
   chrome.storage.sync.get(
-    ['masterEnabled', 'personalWordsRaw', 'platformToggles', 'showBadgeCount'],
+    ['communalEnabled', 'personalEnabled', 'personalWordsRaw', 'platformToggles', 'showBadgeCount'],
     function (items) {
-      var masterOn = items.masterEnabled !== false;
-      els.masterEnabled.checked = masterOn;
-      reflectMasterState(masterOn);
+      els.communalEnabled.checked = items.communalEnabled !== false;
+      els.personalEnabled.checked = items.personalEnabled !== false;
+      reflectSourceState();
       els.personalWords.value = items.personalWordsRaw || '';
       var toggles = items.platformToggles || {};
       Object.keys(els.toggles).forEach(function (platform) {
@@ -47,10 +51,14 @@ function load() {
   });
 }
 
-els.masterEnabled.addEventListener('change', function () {
-  var masterOn = els.masterEnabled.checked;
-  chrome.storage.sync.set({ masterEnabled: masterOn });
-  reflectMasterState(masterOn);
+els.communalEnabled.addEventListener('change', function () {
+  chrome.storage.sync.set({ communalEnabled: els.communalEnabled.checked });
+  reflectSourceState();
+});
+
+els.personalEnabled.addEventListener('change', function () {
+  chrome.storage.sync.set({ personalEnabled: els.personalEnabled.checked });
+  reflectSourceState();
 });
 
 els.saveWords.addEventListener('click', function () {
@@ -99,9 +107,13 @@ els.submitWordBtn.addEventListener('click', function () {
 // Keep in sync if the popup changes something while options is also open.
 chrome.storage.onChanged.addListener(function (changes, area) {
   if (area !== 'sync') return;
-  if (changes.masterEnabled) {
-    els.masterEnabled.checked = changes.masterEnabled.newValue !== false;
-    reflectMasterState(els.masterEnabled.checked);
+  if (changes.communalEnabled) {
+    els.communalEnabled.checked = changes.communalEnabled.newValue !== false;
+    reflectSourceState();
+  }
+  if (changes.personalEnabled) {
+    els.personalEnabled.checked = changes.personalEnabled.newValue !== false;
+    reflectSourceState();
   }
   if (changes.platformToggles) {
     var toggles = changes.platformToggles.newValue || {};

@@ -12,11 +12,13 @@ function refreshCommunalWords() {
     });
 }
 
-// Single source of truth for the badge, so toggling the master switch is
-// visible on the icon itself without opening the popup.
+// Single source of truth for the badge, so toggling either word source is
+// visible on the icon itself without opening the popup. Reads as fully OFF
+// only once neither source is left to filter with — same rule the popup
+// and options page use to dim the platform toggles.
 function updateBadge() {
-  chrome.storage.sync.get(['masterEnabled', 'showBadgeCount'], function (prefs) {
-    if (prefs.masterEnabled === false) {
+  chrome.storage.sync.get(['communalEnabled', 'personalEnabled', 'showBadgeCount'], function (prefs) {
+    if (prefs.communalEnabled === false && prefs.personalEnabled === false) {
       chrome.action.setBadgeText({ text: 'OFF' });
       chrome.action.setBadgeBackgroundColor({ color: '#71717a' });
       return;
@@ -42,7 +44,9 @@ chrome.runtime.onInstalled.addListener(function () {
 chrome.runtime.onStartup.addListener(updateBadge);
 
 chrome.storage.onChanged.addListener(function (changes, area) {
-  if (area === 'sync' && (changes.masterEnabled || changes.showBadgeCount)) updateBadge();
+  if (area === 'sync' && (changes.communalEnabled || changes.personalEnabled || changes.showBadgeCount)) {
+    updateBadge();
+  }
 });
 
 chrome.alarms.onAlarm.addListener(function (alarm) {

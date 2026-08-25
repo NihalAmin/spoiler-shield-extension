@@ -26,35 +26,41 @@ function parsePersonalWords(raw) {
   return raw.split(',').map(function (w) { return w.trim(); }).filter(Boolean);
 }
 
-// Merges personal (chrome.storage.sync) + communal cache (chrome.storage.local),
-// case-insensitive dedupe, returns a compiled matcher (or null if list is empty).
+// Merges personal (chrome.storage.sync) + communal/GTA-6-preset cache
+// (chrome.storage.local), each independently toggleable, case-insensitive
+// dedupe, returns a compiled matcher (or null if the merged list is empty —
+// which also naturally covers "both sources turned off", no separate gate
+// needed for that).
 function getActiveMatcher() {
   return new Promise(function (resolve) {
-    chrome.storage.sync.get(['personalWordsRaw'], function (syncItems) {
-      chrome.storage.local.get(['communalWords'], function (localItems) {
-        var personal = parsePersonalWords(syncItems.personalWordsRaw);
-        var communal = localItems.communalWords || [];
-        var seen = {};
-        var merged = [];
-        personal.concat(communal).forEach(function (w) {
-          var key = w.toLowerCase();
-          if (!seen[key]) {
-            seen[key] = true;
-            merged.push(w);
+    chrome.storage.sync.get(
+      ['personalWordsRaw', 'personalEnabled', 'communalEnabled'],
+      function (syncItems) {
+        chrome.storage.local.get(['communalWords'], function (localItems) {
+          var merged = [];
+          var seen = {};
+          function addAll(words) {
+            words.forEach(function (w) {
+              var key = w.toLowerCase();
+              if (!seen[key]) { seen[key] = true; merged.push(w); }
+            });
           }
+          if (syncItems.personalEnabled !== false) {
+            addAll(parsePersonalWords(syncItems.personalWordsRaw));
+          }
+          if (syncItems.communalEnabled !== false) {
+            addAll(localItems.communalWords || []);
+          }
+          resolve(buildMatcher(merged));
         });
-        resolve(buildMatcher(merged));
-      });
-    });
+      }
+    );
   });
 }
 
-// The one master switch (popup + options) gates every platform; a platform's
-// own toggle only matters when the master switch is on.
 function isPlatformEnabled(platform) {
   return new Promise(function (resolve) {
-    chrome.storage.sync.get(['masterEnabled', 'platformToggles'], function (items) {
-      if (items.masterEnabled === false) { resolve(false); return; }
+    chrome.storage.sync.get(['platformToggles'], function (items) {
       var toggles = items.platformToggles || {};
       // default enabled unless explicitly turned off
       resolve(toggles[platform] !== false);
@@ -119,7 +125,8 @@ function attachSpoilerFilter(platform, sel) {
   }
 
   chrome.storage.onChanged.addListener(function (changes, area) {
-    if ((area === 'sync' && (changes.personalWordsRaw || changes.platformToggles || changes.masterEnabled)) ||
+    if ((area === 'sync' && (changes.personalWordsRaw || changes.personalEnabled ||
+          changes.communalEnabled || changes.platformToggles)) ||
         (area === 'local' && changes.communalWords)) {
       getActiveMatcher().then(function (m) { matcher = m; rescan(); });
       isPlatformEnabled(platform).then(function (v) { enabled = v; rescan(); });
