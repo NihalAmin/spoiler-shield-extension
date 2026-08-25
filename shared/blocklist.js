@@ -5,20 +5,32 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// One compiled regex for the whole list instead of a per-word loop — a
-// single O(1) regex test per element regardless of blocklist size.
-//
 // Left boundary only (\b, no trailing \b): a whole-word match on both sides
 // missed real content in testing (blocking "leak" would not catch "leaked"
 // or "leaks", which is most of what actually gets typed as a video title).
 // Prefix matching from a word start catches those without over-matching —
 // "\bleak" still can't match inside "bleak" since there's no boundary
 // before the "l" there.
+//
+// \b only means anything next to a word character (letters/digits/_) — a
+// word starting with a symbol (e.g. "$CYBERLEEK") can never have a \b
+// directly before it, since neither the symbol nor a preceding space is a
+// word character, so "\b\$CYBERLEEK" silently matches nothing, ever. Only
+// prefix words that actually start with a word character; symbol-led words
+// need no boundary at all, since the symbol itself already stops the match
+// from hiding inside an unrelated identifier.
+function wordPattern(word) {
+  var escaped = escapeRegExp(word);
+  return /^\w/.test(word) ? '\\b' + escaped : escaped;
+}
+
+// One compiled regex for the whole list instead of a per-word loop — a
+// single O(1) regex test per element regardless of blocklist size.
 function buildMatcher(words) {
   var clean = words.map(function (w) { return w.trim(); }).filter(Boolean);
   if (clean.length === 0) return null;
-  var pattern = clean.map(escapeRegExp).join('|');
-  return new RegExp('\\b(' + pattern + ')', 'i');
+  var pattern = clean.map(wordPattern).join('|');
+  return new RegExp('(' + pattern + ')', 'i');
 }
 
 function parsePersonalWords(raw) {
