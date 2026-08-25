@@ -38,35 +38,50 @@ function parsePersonalWords(raw) {
   return raw.split(',').map(function (w) { return w.trim(); }).filter(Boolean);
 }
 
-// Merges personal (chrome.storage.sync) + communal/GTA-6-preset cache
-// (chrome.storage.local), each independently toggleable, case-insensitive
-// dedupe, returns a compiled matcher (or null if the merged list is empty —
-// which also naturally covers "both sources turned off", no separate gate
-// needed for that).
-function getActiveMatcher() {
+// Effective word list, respecting both source toggles and any per-word
+// exclusions the user has carved out of the communal list (their way of
+// "removing" a word they don't personally own — the shared list itself is
+// admin-only, this is a local override). Shared by the matcher (below) and
+// the options page's "Active blocklist" view, so both always agree on
+// what's actually live.
+function getEffectiveWordList() {
   return new Promise(function (resolve) {
     chrome.storage.sync.get(
-      ['personalWordsRaw', 'personalEnabled', 'communalEnabled'],
+      ['personalWordsRaw', 'personalEnabled', 'communalEnabled', 'communalExclusions'],
       function (syncItems) {
         chrome.storage.local.get(['communalWords'], function (localItems) {
-          var merged = [];
+          var excluded = (syncItems.communalExclusions || []).map(function (w) {
+            return w.toLowerCase();
+          });
           var seen = {};
-          function addAll(words) {
-            words.forEach(function (w) {
+          var list = [];
+          if (syncItems.personalEnabled !== false) {
+            parsePersonalWords(syncItems.personalWordsRaw).forEach(function (w) {
               var key = w.toLowerCase();
-              if (!seen[key]) { seen[key] = true; merged.push(w); }
+              if (!seen[key]) { seen[key] = true; list.push({ word: w, source: 'personal' }); }
             });
           }
-          if (syncItems.personalEnabled !== false) {
-            addAll(parsePersonalWords(syncItems.personalWordsRaw));
-          }
           if (syncItems.communalEnabled !== false) {
-            addAll(localItems.communalWords || []);
+            (localItems.communalWords || []).forEach(function (w) {
+              var key = w.toLowerCase();
+              if (!seen[key] && excluded.indexOf(key) === -1) {
+                seen[key] = true;
+                list.push({ word: w, source: 'communal' });
+              }
+            });
           }
-          resolve(buildMatcher(merged));
+          resolve(list);
         });
       }
     );
+  });
+}
+
+// Compiled matcher (or null if the merged list is empty — which also
+// naturally covers "both sources turned off", no separate gate needed).
+function getActiveMatcher() {
+  return getEffectiveWordList().then(function (list) {
+    return buildMatcher(list.map(function (entry) { return entry.word; }));
   });
 }
 
@@ -138,7 +153,7 @@ function attachSpoilerFilter(platform, sel) {
 
   chrome.storage.onChanged.addListener(function (changes, area) {
     if ((area === 'sync' && (changes.personalWordsRaw || changes.personalEnabled ||
-          changes.communalEnabled || changes.platformToggles)) ||
+          changes.communalEnabled || changes.communalExclusions || changes.platformToggles)) ||
         (area === 'local' && changes.communalWords)) {
       getActiveMatcher().then(function (m) { matcher = m; rescan(); });
       isPlatformEnabled(platform).then(function (v) { enabled = v; rescan(); });

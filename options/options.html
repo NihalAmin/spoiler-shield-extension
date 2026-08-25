@@ -45,6 +45,32 @@
   </section>
 
   <section>
+    <h2>Active blocklist</h2>
+    <p>Everything currently being hidden. Remove one, or add a new word directly.</p>
+    <div class="row">
+      <input type="text" id="quickAddWord" placeholder="add a word or phrase" />
+      <button id="quickAddBtn">Add</button>
+    </div>
+
+    <div class="chip-group">
+      <h3>Your words</h3>
+      <div id="personalChips" class="chip-list"></div>
+      <p id="personalEmpty" class="chip-empty" hidden>None yet — add one above.</p>
+    </div>
+
+    <div class="chip-group">
+      <h3>Community words</h3>
+      <div id="communalChips" class="chip-list"></div>
+      <p id="communalEmpty" class="chip-empty" hidden>None active.</p>
+    </div>
+
+    <div id="excludedGroup" class="chip-group" hidden>
+      <h3>Excluded from the community list</h3>
+      <div id="excludedChips" class="chip-list"></div>
+    </div>
+  </section>
+
+  <section>
     <h2>Platforms</h2>
     <p>Hide matching posts on these platforms.</p>
     <div class="toggle-row" id="row-twitter">
@@ -95,6 +121,7 @@
     </div>
   </section>
 
+  <script src="../shared/blocklist.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

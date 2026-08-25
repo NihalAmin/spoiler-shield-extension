@@ -4,6 +4,14 @@ var els = {
   personalWords: document.getElementById('personalWords'),
   saveWords: document.getElementById('saveWords'),
   saveWordsStatus: document.getElementById('saveWordsStatus'),
+  quickAddWord: document.getElementById('quickAddWord'),
+  quickAddBtn: document.getElementById('quickAddBtn'),
+  personalChips: document.getElementById('personalChips'),
+  personalEmpty: document.getElementById('personalEmpty'),
+  communalChips: document.getElementById('communalChips'),
+  communalEmpty: document.getElementById('communalEmpty'),
+  excludedGroup: document.getElementById('excludedGroup'),
+  excludedChips: document.getElementById('excludedChips'),
   toggles: {
     twitter: document.getElementById('toggle-twitter'),
     youtube: document.getElementById('toggle-youtube'),
@@ -49,22 +57,141 @@ function load() {
   chrome.storage.local.get(['hiddenCount'], function (items) {
     els.hiddenCount.textContent = items.hiddenCount || 0;
   });
+  renderActiveBlocklist();
 }
+
+// ---- Active blocklist: shows exactly what getEffectiveWordList() (shared
+// with the content scripts, in blocklist.js) says is live right now.
+
+function makeChip(label, buttonText, buttonLabel, onClick, muted) {
+  var chip = document.createElement('span');
+  chip.className = 'chip' + (muted ? ' muted' : '');
+  var text = document.createElement('span');
+  text.textContent = label;
+  chip.appendChild(text);
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = buttonText;
+  btn.setAttribute('aria-label', buttonLabel);
+  btn.addEventListener('click', onClick);
+  chip.appendChild(btn);
+  return chip;
+}
+
+function savePersonalWords(words) {
+  var raw = words.join(', ');
+  els.personalWords.value = raw;
+  chrome.storage.sync.set({ personalWordsRaw: raw });
+}
+
+function removePersonalWord(word) {
+  var current = (els.personalWords.value || '').split(',').map(function (w) { return w.trim(); }).filter(Boolean);
+  var key = word.toLowerCase();
+  savePersonalWords(current.filter(function (w) { return w.toLowerCase() !== key; }));
+}
+
+function addPersonalWord(word) {
+  var current = (els.personalWords.value || '').split(',').map(function (w) { return w.trim(); }).filter(Boolean);
+  var key = word.toLowerCase();
+  if (current.some(function (w) { return w.toLowerCase() === key; })) return;
+  current.push(word);
+  savePersonalWords(current);
+}
+
+function excludeCommunalWord(word) {
+  chrome.storage.sync.get(['communalExclusions'], function (items) {
+    var list = items.communalExclusions || [];
+    var key = word.toLowerCase();
+    if (list.indexOf(key) === -1) list.push(key);
+    chrome.storage.sync.set({ communalExclusions: list }, renderActiveBlocklist);
+  });
+}
+
+function restoreCommunalWord(word) {
+  chrome.storage.sync.get(['communalExclusions'], function (items) {
+    var key = word.toLowerCase();
+    var list = (items.communalExclusions || []).filter(function (w) { return w !== key; });
+    chrome.storage.sync.set({ communalExclusions: list }, renderActiveBlocklist);
+  });
+}
+
+function renderActiveBlocklist() {
+  getEffectiveWordList().then(function (list) {
+    els.personalChips.innerHTML = '';
+    els.communalChips.innerHTML = '';
+
+    var personal = list.filter(function (e) { return e.source === 'personal'; });
+    var communal = list.filter(function (e) { return e.source === 'communal'; });
+
+    personal.forEach(function (entry) {
+      els.personalChips.appendChild(
+        makeChip(entry.word, '×', 'Remove "' + entry.word + '" from your words', function () {
+          removePersonalWord(entry.word);
+        })
+      );
+    });
+    els.personalEmpty.hidden = personal.length > 0;
+
+    communal.forEach(function (entry) {
+      els.communalChips.appendChild(
+        makeChip(entry.word, '×', 'Hide "' + entry.word + '" for just you', function () {
+          excludeCommunalWord(entry.word);
+        })
+      );
+    });
+    els.communalEmpty.hidden = communal.length > 0;
+  });
+
+  chrome.storage.sync.get(['communalExclusions'], function (syncItems) {
+    var excluded = syncItems.communalExclusions || [];
+    els.excludedChips.innerHTML = '';
+    if (excluded.length === 0) {
+      els.excludedGroup.hidden = true;
+      return;
+    }
+    els.excludedGroup.hidden = false;
+    chrome.storage.local.get(['communalWords'], function (localItems) {
+      (localItems.communalWords || []).forEach(function (w) {
+        if (excluded.indexOf(w.toLowerCase()) === -1) return;
+        els.excludedChips.appendChild(
+          makeChip(w, '+', 'Add "' + w + '" back for you', function () {
+            restoreCommunalWord(w);
+          }, true)
+        );
+      });
+    });
+  });
+}
+
+els.quickAddBtn.addEventListener('click', function () {
+  var word = els.quickAddWord.value.trim();
+  if (!word) return;
+  addPersonalWord(word);
+  els.quickAddWord.value = '';
+  renderActiveBlocklist();
+});
+
+els.quickAddWord.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') els.quickAddBtn.click();
+});
 
 els.communalEnabled.addEventListener('change', function () {
   chrome.storage.sync.set({ communalEnabled: els.communalEnabled.checked });
   reflectSourceState();
+  renderActiveBlocklist();
 });
 
 els.personalEnabled.addEventListener('change', function () {
   chrome.storage.sync.set({ personalEnabled: els.personalEnabled.checked });
   reflectSourceState();
+  renderActiveBlocklist();
 });
 
 els.saveWords.addEventListener('click', function () {
   chrome.storage.sync.set({ personalWordsRaw: els.personalWords.value }, function () {
     els.saveWordsStatus.textContent = 'Saved';
     setTimeout(function () { els.saveWordsStatus.textContent = ''; }, 1500);
+    renderActiveBlocklist();
   });
 });
 
@@ -106,6 +233,7 @@ els.submitWordBtn.addEventListener('click', function () {
 
 // Keep in sync if the popup changes something while options is also open.
 chrome.storage.onChanged.addListener(function (changes, area) {
+  if (area === 'local' && changes.communalWords) renderActiveBlocklist();
   if (area !== 'sync') return;
   if (changes.communalEnabled) {
     els.communalEnabled.checked = changes.communalEnabled.newValue !== false;
@@ -120,6 +248,9 @@ chrome.storage.onChanged.addListener(function (changes, area) {
     Object.keys(els.toggles).forEach(function (platform) {
       els.toggles[platform].checked = toggles[platform] !== false;
     });
+  }
+  if (changes.communalEnabled || changes.personalEnabled || changes.personalWordsRaw || changes.communalExclusions) {
+    renderActiveBlocklist();
   }
 });
 
