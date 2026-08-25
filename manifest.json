@@ -9,7 +9,7 @@
     "https://twitter.com/*",
     "https://www.youtube.com/*",
     "https://www.instagram.com/*",
-    "https://xnvvtpatvftegzkcrnkd.supabase.co/*"
+    "https://admin-omega-eight-92.vercel.app/*"
   ],
   "background": {
     "service_worker": "background.js"
